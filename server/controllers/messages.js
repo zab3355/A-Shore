@@ -4,13 +4,9 @@ const mongoose = require('mongoose');
 const models = require('../models');
 const { Messages } = models;
 
-// SECURITY helpers: coerce request values to strings (blocks operator
-// injection) and resolve the acting user from the server-side session
-// rather than trusting an id supplied in the request body.
 const str = (v) => (v === undefined || v === null ? '' : `${v}`);
 const validId = (v) => mongoose.isValidObjectId(str(v));
 const sessionUserId = (req) => (req.session && req.session.account ? `${req.session.account._id}` : null);
-
 
 const getAllMessages = (req, res) => Messages.MessagesModel.getAllMessages((err, docs) => {
     if (err || !docs) {
@@ -64,7 +60,6 @@ const addViewedBy = (req, res) => {
   if (!validId(req.body.viewerId)) {
     return res.status(400).json({ error: 'Viewer id is required' });
   }
-  // SECURITY: a user may only record themselves as a viewer.
   if (sessionUserId(req) !== str(req.body.viewerId)) {
     return res.status(403).json({ error: 'Not allowed' });
   }
@@ -128,7 +123,6 @@ const addMessage = (req, res) => {
     if (!data.title) {
       return res.status(400).json({error: 'No title provided'})
   }
-    // SECURITY: postedBy must be the logged-in user, not whoever the client claims.
     const userId = sessionUserId(req);
     if (!userId || userId !== str(data.postedBy)) {
       return res.status(403).json({error: 'Not allowed to post as this user'})
@@ -145,12 +139,7 @@ const addMessage = (req, res) => {
 
 }
 
-
-
 const populateMessages = async (req,res) => {
-    // SECURITY: this endpoint is public (the UI calls it when the shore is
-    // empty). Only seed an empty collection so it can't be spammed to flood
-    // the database with duplicate inserts.
     const existing = await Messages.MessagesModel.estimatedDocumentCount();
     if (existing > 0) {
       return getAllMessages(req, res);
@@ -181,7 +170,6 @@ const populateMessages = async (req,res) => {
 
     return getAllMessages(req, res);
 }
-
 
 module.exports = {
     getAllMessages,

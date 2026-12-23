@@ -5,7 +5,6 @@ const where = require('where');
 const models = require('../models');
 const { Location } = models;
 
-
 const getAllLocations = (req, res) => Location.LocationModel.getAllLocations((err, docs) => {
     if (err || !docs) {
         console.log(err)
@@ -18,8 +17,6 @@ const getAllLocations = (req, res) => Location.LocationModel.getAllLocations((er
 const addLocation = (req, res) => {
     let data  = req.body || {};
 
-    // Legacy clients sent a JSON string as the sole form key. Parse it
-    // defensively: malformed input used to throw and leak a stack trace.
     const keys = Object.keys(data);
     if (keys.length === 1 && keys[0].startsWith('{')) {
         try {

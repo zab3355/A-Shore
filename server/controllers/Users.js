@@ -6,8 +6,6 @@ const models = require('../models');
 
 const { Users, Location } = models;
 
-// SECURITY: naive in-memory throttle for login attempts (per IP + username)
-// so 6-char login codes cannot be brute-forced.
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
 const loginAttempts = new Map();
@@ -43,8 +41,6 @@ const getUser = (req, res) => Users.UserModel.getUser((err, docs) => {
   return res.json({data: docs});
 });
 });
-
-
 
 const logout = (req, res) => {
   req.session.destroy();
@@ -85,14 +81,12 @@ const generateString = (length) => {
 
   let result = '';
   const charactersLength = characters.length;
-  // SECURITY: login codes are credentials — use a CSPRNG, not Math.random().
   for ( let i = 0; i < length; i++ ) {
       result += characters.charAt(crypto.randomInt(charactersLength));
   }
 
   return result;
 }
-
 
 const signup = (request, response) => {
     // ?
@@ -117,9 +111,6 @@ const signup = (request, response) => {
     const lat = parseFloat(req.body.lat);
     const lng = parseFloat(req.body.lng);
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
-        // SECURITY: previously this POSTed to `${req.protocol}://${req.get('host')}`,
-        // letting a forged Host header point the server at any URL (SSRF) and
-        // trust the attacker's response. Create the location directly instead.
         const newLocation = new Location.LocationModel({ lat, lng });
         return newLocation.save()
           .then((loc) => {
@@ -128,7 +119,6 @@ const signup = (request, response) => {
           })
           .catch(() => res.status(400).json({ error: 'Invalid location' }));
     }
-    //add no loc
     return addUser(data, req, res);
 
 };
@@ -192,8 +182,6 @@ const changeUsername = async (req, res) => {
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({ error: 'Invalid user ID' });
   }
-  // SECURITY: previously anyone could rename ANY user by posting their id.
-  // Only allow the logged-in user (from the server session) to rename themself.
   const sessionAccount = req.session && req.session.account;
   if (!sessionAccount || `${sessionAccount._id}` !== id) {
     return res.status(403).json({ error: 'Not allowed to update this user' });
@@ -216,7 +204,6 @@ const changeUsername = async (req, res) => {
   }
   return res.status(400).json({error: 'Unable to update username'})
 }
-
 
 module.exports = {
   login,

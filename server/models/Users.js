@@ -15,8 +15,6 @@ const UserSchema = new mongoose.Schema({
   loginCode: {
     type: String,
     required: true,
-    // SECURITY: the login code is the user's only credential. Never return it
-    // from queries/populates (it was leaking via /api/getUsers, getMessages, getLocations).
     select: false,
   },
   locId: {
@@ -55,7 +53,6 @@ UserSchema.statics.checkLogin = (name, code, callback) => {
     return UserModel.findOne(search, callback);
   };
 
-
 UserSchema.statics.updateUser = (id, userObj, callback) => {
   UserModel.findOneAndUpdate(id, userObj, {
     new: true,
@@ -65,7 +62,6 @@ UserSchema.statics.updateUser = (id, userObj, callback) => {
 UserSchema.statics.getUsers = (id, callback) => UserModel.find({}).where('_id').ne(id).select('username email firstName lastName')
   .lean()
   .exec(callback);
-
 
   UserModel = mongoose.model('Users', UserSchema);
 

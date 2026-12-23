@@ -13,10 +13,8 @@ const url = require('url');
 //https://daveceddia.com/deploy-react-express-app-heroku/
 const app = express();
 app.disable('x-powered-by');
-// SECURITY: trust the nginx reverse proxy so secure cookies / req.ip work.
 app.set('trust proxy', 1);
 
-// SECURITY: only allow the known front-end origin(s) instead of '*'.
 const allowedOrigins = (process.env.CORS_ORIGINS || 'https://ashore.zabrown.com,http://localhost:4200')
     .split(',').map((o) => o.trim()).filter(Boolean);
 app.use(cors({
@@ -25,7 +23,6 @@ app.use(cors({
 }));
 
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'YourSessionSecret') {
-    // SECURITY: refuse to sign sessions with a missing or placeholder secret.
     console.error('SESSION_SECRET must be set to a strong random value');
     process.exit(1);
 }
@@ -65,18 +62,14 @@ const redisClient = redis.createClient({
     password: redisPASS,
 });
 
-
 // Serve static files from the React app
 app.use(express.static(path.join(__dirname, '../A-Shore')));
 app.use(compression());
-// SECURITY: extended:false stops qs from turning `id[$ne]=x` into
-// a Mongo operator object (NoSQL injection); also cap body size.
 app.use(bodyParser.urlencoded({
   extended: false,
   limit: '20kb',
 }));
 app.use(bodyParser.json({ limit: '20kb' }));
-
 
 app.use(session({
     key: 'sessionid',
@@ -93,9 +86,6 @@ app.use(session({
       maxAge: 1000 * 60 * 60 * 24 * 7,
     },
 }));
-
-// SECURITY: removed the manual 'Access-Control-Allow-Origin: *' middleware;
-// the cors() config above handles pre-flight for allowed origins only.
 
 // Put all API endpoints under '/api'
 router(app);
