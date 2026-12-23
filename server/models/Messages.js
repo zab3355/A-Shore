@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const toCallback = require('./toCallback');
 
 mongoose.Promise = global.Promise;
 
@@ -46,12 +47,12 @@ const MessagesSchema = new mongoose.Schema({
 });
 //getting all the messages
 MessagesSchema.statics.getAllMessages = (cb) =>
-MessagesModel.find({}).populate("postedBy").populate("comments.postedBy").lean().exec(cb)
+toCallback(MessagesModel.find({}).populate("postedBy").populate("comments.postedBy").lean(), cb)
 
 MessagesSchema.statics.getMessage = (id, cb) => {
     //the fields we are looking for
     const fields = {_id: id};
-    MessagesModel.find(fields).lean().exec(cb)
+    toCallback(MessagesModel.find(fields).lean(), cb)
 };
 
 MessagesModel = mongoose.model('Messages', MessagesSchema);

@@ -191,7 +191,7 @@ const changeUsername = async (req, res) => {
     const doc = await Users.UserModel.findOneAndUpdate(
       { _id: id },
       { username: newUsername },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
     if (doc) {
       req.session.account = Users.UserModel.toAPI(doc);

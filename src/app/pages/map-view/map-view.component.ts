@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, Output, ElementRef, ViewContainerRef } from '@angular/core';
+import { Component, OnInit, ViewChild, Output, ElementRef, ViewContainerRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 
 import { BottleViewComponent } from 'src/app/pages/bottle-view/bottle-view.component';
@@ -8,6 +8,8 @@ import { ShoreService } from 'src/app/services/shore.service';
 import { MapInfoWindow, MapMarker, GoogleMap } from '@angular/google-maps';
 
 @Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-map-view',
   templateUrl: './map-view.component.html',
   styleUrls: ['./map-view.component.scss']
@@ -369,7 +371,7 @@ export class MapViewComponent implements OnInit {
     if (this.zoom > this.options.minZoom) { this.zoom--; }
   }
 
-  click(event: google.maps.MouseEvent) {
+  click(event: google.maps.MapMouseEvent) {
     console.log(event);
   }
 

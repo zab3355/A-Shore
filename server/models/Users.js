@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
+const toCallback = require('./toCallback');
 require('mongoose-type-email');
 
 mongoose.Promise = global.Promise;
@@ -34,14 +35,14 @@ UserSchema.statics.toAPI = (doc) => ({
 });
 
 UserSchema.statics.getAllUsers = (cb) => 
-UserModel.find({}).populate('locId').lean().exec(cb)
+toCallback(UserModel.find({}).populate('locId').lean(), cb)
 
 UserSchema.statics.findByUsername = (name, callback) => {
   const search = {
     username: name,
   };
 
-  return UserModel.findOne(search, callback);
+  return toCallback(UserModel.findOne(search), callback);
 };
 
 UserSchema.statics.checkLogin = (name, code, callback) => {
@@ -50,18 +51,17 @@ UserSchema.statics.checkLogin = (name, code, callback) => {
       loginCode: `${code}`
     };
   
-    return UserModel.findOne(search, callback);
+    return toCallback(UserModel.findOne(search), callback);
   };
 
 UserSchema.statics.updateUser = (id, userObj, callback) => {
-  UserModel.findOneAndUpdate(id, userObj, {
-    new: true,
-  }, callback);
+  toCallback(UserModel.findOneAndUpdate(id, userObj, {
+    returnDocument: 'after',
+  }), callback);
 };
 
-UserSchema.statics.getUsers = (id, callback) => UserModel.find({}).where('_id').ne(id).select('username email firstName lastName')
-  .lean()
-  .exec(callback);
+UserSchema.statics.getUsers = (id, callback) => toCallback(UserModel.find({}).where('_id').ne(id).select('username email firstName lastName')
+  .lean(), callback);
 
   UserModel = mongoose.model('Users', UserSchema);
 

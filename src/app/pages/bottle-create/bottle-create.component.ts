@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ViewContainerRef, ComponentFactoryResolver, ElementRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ViewContainerRef, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Bottle } from 'src/app/types/bottle';
 import { ConstantsService } from 'src/app/services/constants.service';
@@ -7,6 +7,8 @@ import { ToastrService } from 'ngx-toastr';
 
 
 @Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-bottle-create',
   templateUrl: './bottle-create.component.html',
   styleUrls: ['./bottle-create.component.scss']
@@ -15,8 +17,7 @@ export class BottleCreateComponent implements OnInit {
 
   constructor(private router: Router,
               private toastr: ToastrService,
-              private shoreService: ShoreService,
-              private resolver: ComponentFactoryResolver) { }
+              private shoreService: ShoreService) { }
 
   @ViewChild('modalHolder', { read: ViewContainerRef, static: false }) modalHolder;
 

@@ -30,16 +30,9 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'YourSessionSe
 const dbURL = process.env.MONGODB_URI || 'mongodb://localhost/theShore'
 
 // mongoose setup
-const mongooseOptions = {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-    useFindAndModify: false,
-};
-
-mongoose.connect(dbURL, mongooseOptions, (err) => {
-    if (err) {
-        throw err;
-    }
+mongoose.connect(dbURL).catch((err) => {
+    console.error(err);
+    process.exit(1);
 });
 
 // REDIS

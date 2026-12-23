@@ -17,9 +17,9 @@
 
       <div class="form-group" *ngIf="!signOnCodePage">
         <ng-container>
-          <ui>
+          <span>
           <div class="radio-btn">
-              <input id="dontShare" type="radio" class="form-control-check" value="dontShare" name="location" (change)="changeLocation($event)" [(ngModel)]="dontShare">
+              <input id="dontShare" type="radio" class="form-control-check" value="dontShare" name="location" (change)="changeLocation($event)" [(ngModel)]="checkValue">
               <label class="radio-label" for="dontShare">Don't Share my Location</label>
             </div>
            <!-- <div class="radio-btn">
@@ -27,12 +27,12 @@
               <label class="radio-label" for="useCurr">Use my Current Location</label>
             </div>-->
             <div class="radio-btn">
-              <input id="manualEnter" type="radio" class="form-control-check" value="manualEnter" name="location" (change)="changeLocation($event)" [(ngModel)]="manualEnter">
+              <input id="manualEnter" type="radio" class="form-control-check" value="manualEnter" name="location" (change)="changeLocation($event)" [(ngModel)]="checkValue">
               <label  class="radio-label" for="manualEnter">Manually Enter my Location:</label>
               <input type="text" class="location-input" name="city" [(ngModel)]="city" placeholder="Enter City"> 
               <input type="text" class="location-input" name="country" [(ngModel)]="country" placeholder="Enter Country"> 
             </div>
-          </ui>
+          </span>
         </ng-container>
       </div>
 

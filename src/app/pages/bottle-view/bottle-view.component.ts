@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ViewContainerRef, Input, Output, EventEmitter, ComponentFactoryResolver, ElementRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ViewContainerRef, Input, Output, EventEmitter, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { ConstantsService } from 'src/app/services/constants.service';
@@ -8,6 +8,8 @@ import { Bottle, Comments } from 'src/app/types/bottle';
 import { UserService } from 'src/app/services/user.service';
 
 @Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-bottle-view',
   templateUrl: './bottle-view.component.html',
   styleUrls: ['./bottle-view.component.scss']
@@ -15,7 +17,6 @@ import { UserService } from 'src/app/services/user.service';
 export class BottleViewComponent implements OnInit {
   constructor(private router: Router,
               private toastr: ToastrService,
-              private resolver: ComponentFactoryResolver,
               private shoreService: ShoreService,
               private userService: UserService) {
   }
@@ -27,8 +28,8 @@ export class BottleViewComponent implements OnInit {
   bottles: number;
   commentUsername;
 
-  comments: Comments;
-  viewedBy = {};
+  comments: Comments[] = [];
+  viewedBy: any[] = [];
 
   bottleId = '';
   messagePick = 0;
@@ -37,7 +38,7 @@ export class BottleViewComponent implements OnInit {
   bottleData: Bottle = {
     title: '',
     postedBy: { _id: ''},
-    comments: {},
+    comments: [],
     content: '',
     bottleViewLat: 0,
     bottleViewLng: 0
@@ -59,7 +60,7 @@ export class BottleViewComponent implements OnInit {
       }
       if (this.messagePick === 0){
       this.bottles = res.data.length;
-      const pickRand = Math.floor((Math.random() * this.bottles) + 1);
+      const pickRand = Math.floor(Math.random() * this.bottles);
 
       // Hardcode select a bottle
       // let pickRand = 0;
@@ -72,7 +73,7 @@ export class BottleViewComponent implements OnInit {
 
       this.bottleId = ConstantsService.getID();
       if (this.bottleData._id != null) {
-        this.shoreService.addViewer(this.bottleId, this.bottleData._id).subscribe(() => {
+        this.shoreService.addViewer(this.bottleData._id, this.bottleId).subscribe(() => {
         });
       }
 
@@ -101,7 +102,7 @@ export class BottleViewComponent implements OnInit {
     this.page++;
   }
 
-  getCommentUsername(commentObj: Comments) {
+  getCommentUsername(commentObj: Comments[]) {
 
   }
 
@@ -110,11 +111,9 @@ export class BottleViewComponent implements OnInit {
     console.log(this.bottleData._id, this.commentText);
     this.shoreService.addComment(this.bottleData._id, this.commentText).subscribe(response => {
       if (response) {
-        this.bottleData.comments.postedBy = ConstantsService.getID();
         this.userService.getAllUsers().subscribe(res => {
           console.log(res);
         });
-        this.bottleData.comments.postedBy = ConstantsService.getUsername();
         this.page--;
         this.toastr.success('Reply to this bottle was successful!', '', { timeOut: 3000, positionClass: 'toast-bottom-right' });
         this.loadMessages();
