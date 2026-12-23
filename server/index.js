@@ -12,7 +12,23 @@ const RedisStore = require('connect-redis')(session);
 const url = require('url');
 //https://daveceddia.com/deploy-react-express-app-heroku/
 const app = express();
-app.use(cors());
+app.disable('x-powered-by');
+// SECURITY: trust the nginx reverse proxy so secure cookies / req.ip work.
+app.set('trust proxy', 1);
+
+// SECURITY: only allow the known front-end origin(s) instead of '*'.
+const allowedOrigins = (process.env.CORS_ORIGINS || 'https://ashore.zabrown.com,http://localhost:4200')
+    .split(',').map((o) => o.trim()).filter(Boolean);
+app.use(cors({
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+    credentials: true,
+}));
+
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'YourSessionSecret') {
+    // SECURITY: refuse to sign sessions with a missing or placeholder secret.
+    console.error('SESSION_SECRET must be set to a strong random value');
+    process.exit(1);
+}
 
 const dbURL = process.env.MONGODB_URI || 'mongodb://localhost/theShore'
 
@@ -53,9 +69,13 @@ const redisClient = redis.createClient({
 // Serve static files from the React app
 app.use(express.static(path.join(__dirname, '../A-Shore')));
 app.use(compression());
+// SECURITY: extended:false stops qs from turning `id[$ne]=x` into
+// a Mongo operator object (NoSQL injection); also cap body size.
 app.use(bodyParser.urlencoded({
-  extended: true,
+  extended: false,
+  limit: '20kb',
 }));
+app.use(bodyParser.json({ limit: '20kb' }));
 
 
 app.use(session({
@@ -64,25 +84,18 @@ app.use(session({
       client: redisClient,
     }),
     secret: process.env.SESSION_SECRET,
-    resave: true,
-    secure: false,
-    saveUninitialized: true,
+    resave: false,
+    saveUninitialized: false,
     cookie: {
       httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
     },
 }));
 
-//Handling pre-flight requests
-app.use(function(req, res, next){
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
-  
-    if(req.method === 'OPTIONS'){
-        res.status(204).send();
-    }else{
-        next();
-    }
-  })
+// SECURITY: removed the manual 'Access-Control-Allow-Origin: *' middleware;
+// the cors() config above handles pre-flight for allowed origins only.
 
 // Put all API endpoints under '/api'
 router(app);

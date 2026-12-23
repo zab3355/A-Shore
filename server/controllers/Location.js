@@ -16,27 +16,37 @@ const getAllLocations = (req, res) => Location.LocationModel.getAllLocations((er
 });
 
 const addLocation = (req, res) => {
-    let data  = req.body;
-    console.log('add loc')
-    console.log(req.body);
+    let data  = req.body || {};
 
-    if (JSON.parse(Object.keys(req.body)[0])) {
-        data = JSON.parse(Object.keys(req.body)[0]);
+    // Legacy clients sent a JSON string as the sole form key. Parse it
+    // defensively: malformed input used to throw and leak a stack trace.
+    const keys = Object.keys(data);
+    if (keys.length === 1 && keys[0].startsWith('{')) {
+        try {
+            data = JSON.parse(keys[0]);
+        } catch (e) {
+            return res.status(400).json({error: 'Invalid body'});
+        }
     }
 
     if (!data.lng || !data.lat) {
         return res.status(400).json({error: 'Missing paramaters'})
     }
+    const lat = parseFloat(data.lat);
+    const lng = parseFloat(data.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return res.status(400).json({error: 'Invalid coordinates'})
+    }
     const locationData = {
-        lat: parseFloat(data.lat),
-        lng: parseFloat(data.lng),
-        city: data.city,
-        country: data.country
+        lat,
+        lng,
+        city: data.city === undefined ? undefined : `${data.city}`.slice(0, 100),
+        country: data.country === undefined ? undefined : `${data.country}`.slice(0, 100)
     }
     const newLocation = new Location.LocationModel(locationData);
     return newLocation.save()
         .then(() => {res.json({success:'Location Successfully Created', location: newLocation})})
-        .catch((err) => {res.status(400).json({error: err.message})})
+        .catch(() => {res.status(400).json({error: 'Could Not Create Location'})})
 }
 
 const populateLocations = async (req, res) => {
@@ -69,12 +79,12 @@ const populateLocations = async (req, res) => {
 };
 
 const getLocation = (req, res) => {
-  if (!req.query.id) {
-    return res.status(400).json({ error: 'id is required' });
+  if (!mongoose.isValidObjectId(`${req.query.id || ''}`)) {
+    return res.status(400).json({ error: 'valid id is required' });
   }
-  return Location.LocationModel.getLocation(req.query.id, (err,doc) => {
+  return Location.LocationModel.getLocation(`${req.query.id}`, (err,doc) => {
     if (err || !doc) {
-      return res.status(404).json({ error: `Could Not Find Location with id ${req.query.id}` });
+      return res.status(404).json({ error: 'Could Not Find Location' });
     }
     return res.json({ data: doc });
   });

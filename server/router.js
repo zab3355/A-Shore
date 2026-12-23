@@ -16,9 +16,14 @@ const router = (app) => {
     app.post('/api/addViewer', controllers.Messages.addViewedBy);
     app.post('/api/addLikeToComment', controllers.Messages.addLikeToComment);
     app.post('/api/addMessage', controllers.Messages.addMessage);
-    app.get('/api/addTitles', controllers.Messages.addTitles);
+    // SECURITY: bulk-write maintenance endpoints were unauthenticated GETs
+    // (anyone could overwrite every title / inject random locations).
+    // Only expose them when explicitly enabled for local maintenance.
+    if (process.env.ENABLE_MAINTENANCE_ROUTES === 'true') {
+        app.get('/api/addTitles', controllers.Messages.addTitles);
+        app.get('/api/populateLocations',controllers.Location.populateLocations);
+    }
 
-    app.get('/api/populateLocations',controllers.Location.populateLocations);
     app.get('/api/getLocations', controllers.Location.getAllLocations);
     app.get('/api/getLocation', controllers.Location.getLocation);
     app.post('/api/addLocation', controllers.Location.addLocation);
