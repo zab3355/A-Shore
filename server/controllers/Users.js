@@ -1,9 +1,24 @@
-const axios = require('axios').default;
+const crypto = require('crypto');
+const mongoose = require('mongoose');
 const where = require('where');
 
 const models = require('../models');
 
-const { Users } = models;
+const { Users, Location } = models;
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 10;
+const loginAttempts = new Map();
+const tooManyAttempts = (key) => {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || now - entry.start > LOGIN_WINDOW_MS) {
+    loginAttempts.set(key, { start: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > LOGIN_MAX_ATTEMPTS;
+};
 
 const getAllUsers = (req, res) => Users.UserModel.getAllUsers((err, docs) => {
   if (err || !docs) {
@@ -27,8 +42,6 @@ const getUser = (req, res) => Users.UserModel.getUser((err, docs) => {
 });
 });
 
-
-
 const logout = (req, res) => {
   req.session.destroy();
   res.redirect('/');
@@ -47,11 +60,14 @@ const login = (request, response) => {
     return res.status(400).json({ error: 'User name and Login Code are required' });
   }
 
+  if (tooManyAttempts(`${req.ip}|${username.toLowerCase()}`)) {
+    return res.status(429).json({ error: 'Too many login attempts. Try again later.' });
+  }
+
   return Users.UserModel.checkLogin(username, code, (err, account) => {
     if (err || !account) {
       return res.status(401).json({ error: 'Wrong username or code' });
     }
-    console.log('logged in')
     // B storing data
     req.session.account = Users.UserModel.toAPI(account);
 
@@ -66,12 +82,11 @@ const generateString = (length) => {
   let result = '';
   const charactersLength = characters.length;
   for ( let i = 0; i < length; i++ ) {
-      result += characters.charAt(Math.floor(Math.random() * charactersLength));
+      result += characters.charAt(crypto.randomInt(charactersLength));
   }
 
   return result;
 }
-
 
 const signup = (request, response) => {
     // ?
@@ -93,29 +108,18 @@ const signup = (request, response) => {
         loginCode: generateString(6)
     }
     //if coords
-    if (req.body.lat != 'undefined' && req.body.lng != 'undefined') {
-        let coords = {
-          lat: req.body.lat,
-          lng: req.body.lng
-        };
-        //post em
-        axios({
-          method: 'post',
-          url: `${req.protocol}://${req.get('host')}/api/addLocation`,
-          data: JSON.stringify(coords)
-        })
-        .then((result) => {
-          //toast em
-            data.locId = result.data.location._id;
+    const lat = parseFloat(req.body.lat);
+    const lng = parseFloat(req.body.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        const newLocation = new Location.LocationModel({ lat, lng });
+        return newLocation.save()
+          .then((loc) => {
+            data.locId = loc._id;
             return addUser(data, req, res);
-        }).catch((err) => {
-          //whoops
-            console.log(err.message);
-        })
-    } else {
-      //add no loc
-      return addUser(data, req, res);
+          })
+          .catch(() => res.status(400).json({ error: 'Invalid location' }));
     }
+    return addUser(data, req, res);
 
 };
 
@@ -167,26 +171,39 @@ const addUser  = (data, req, res) => {
 }
 
 const changeUsername = async (req, res) => {
-  if (!req.body.id) {
+  const id = `${req.body.id || ''}`;
+  const newUsername = `${req.body.newUsername || ''}`;
+  if (!id) {
     return res.status(400).json({ error: 'User ID is required' });
   }
-  if (!req.body.newUsername) {
+  if (!newUsername) {
     return res.status(400).json({ error: 'New username is required' });
   }
-
-  const idObj = {_id: req.body.id}
-  const newUserObj = {username: req.body.newUsername}
-
-  let doc = await Users.UserModel.findOneAndUpdate(idObj, newUserObj, {new: true});
-
-  if (doc) {
-    return res.json({data: doc})
-  } else {
-    return res.status(400).json({error: 'Unable to update username'})
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ error: 'Invalid user ID' });
+  }
+  const sessionAccount = req.session && req.session.account;
+  if (!sessionAccount || `${sessionAccount._id}` !== id) {
+    return res.status(403).json({ error: 'Not allowed to update this user' });
   }
 
+  try {
+    const doc = await Users.UserModel.findOneAndUpdate(
+      { _id: id },
+      { username: newUsername },
+      { new: true, runValidators: true },
+    );
+    if (doc) {
+      req.session.account = Users.UserModel.toAPI(doc);
+      return res.json({data: doc})
+    }
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(400).json({ error: 'Username is taken' });
+    }
+  }
+  return res.status(400).json({error: 'Unable to update username'})
 }
-
 
 module.exports = {
   login,

@@ -15,6 +15,7 @@ const UserSchema = new mongoose.Schema({
   loginCode: {
     type: String,
     required: true,
+    select: false,
   },
   locId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -45,16 +46,14 @@ UserSchema.statics.findByUsername = (name, callback) => {
 
 UserSchema.statics.checkLogin = (name, code, callback) => {
     const search = {
-      username: name,
-      loginCode: code
+      username: `${name}`,
+      loginCode: `${code}`
     };
   
     return UserModel.findOne(search, callback);
   };
 
-
 UserSchema.statics.updateUser = (id, userObj, callback) => {
-  console.log(id, userObj);
   UserModel.findOneAndUpdate(id, userObj, {
     new: true,
   }, callback);
@@ -63,7 +62,6 @@ UserSchema.statics.updateUser = (id, userObj, callback) => {
 UserSchema.statics.getUsers = (id, callback) => UserModel.find({}).where('_id').ne(id).select('username email firstName lastName')
   .lean()
   .exec(callback);
-
 
   UserModel = mongoose.model('Users', UserSchema);
 

@@ -16,9 +16,11 @@ const router = (app) => {
     app.post('/api/addViewer', controllers.Messages.addViewedBy);
     app.post('/api/addLikeToComment', controllers.Messages.addLikeToComment);
     app.post('/api/addMessage', controllers.Messages.addMessage);
-    app.get('/api/addTitles', controllers.Messages.addTitles);
+    if (process.env.ENABLE_MAINTENANCE_ROUTES === 'true') {
+        app.get('/api/addTitles', controllers.Messages.addTitles);
+        app.get('/api/populateLocations',controllers.Location.populateLocations);
+    }
 
-    app.get('/api/populateLocations',controllers.Location.populateLocations);
     app.get('/api/getLocations', controllers.Location.getAllLocations);
     app.get('/api/getLocation', controllers.Location.getLocation);
     app.post('/api/addLocation', controllers.Location.addLocation);
@@ -31,13 +33,11 @@ const router = (app) => {
     app.get('/api/getUsers',controllers.Users.getAllUsers);
     app.post('/api/updateUsername', controllers.Users.changeUsername)
 
-
         // The "catchall" handler: for any request that doesn't
     // match one above, send back React's index.html file.
     app.get('*', (req, res) => {
       res.sendFile(path.join(__dirname+'../../dist/A-Shore/index.html'));
     });
-
 
 }
 module.exports = router;

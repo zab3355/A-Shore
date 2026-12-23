@@ -12,7 +12,20 @@ const RedisStore = require('connect-redis')(session);
 const url = require('url');
 //https://daveceddia.com/deploy-react-express-app-heroku/
 const app = express();
-app.use(cors());
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+const allowedOrigins = (process.env.CORS_ORIGINS || 'https://ashore.zabrown.com,http://localhost:4200')
+    .split(',').map((o) => o.trim()).filter(Boolean);
+app.use(cors({
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
+    credentials: true,
+}));
+
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'YourSessionSecret') {
+    console.error('SESSION_SECRET must be set to a strong random value');
+    process.exit(1);
+}
 
 const dbURL = process.env.MONGODB_URI || 'mongodb://localhost/theShore'
 
@@ -49,14 +62,14 @@ const redisClient = redis.createClient({
     password: redisPASS,
 });
 
-
 // Serve static files from the React app
 app.use(express.static(path.join(__dirname, '../A-Shore')));
 app.use(compression());
 app.use(bodyParser.urlencoded({
-  extended: true,
+  extended: false,
+  limit: '20kb',
 }));
-
+app.use(bodyParser.json({ limit: '20kb' }));
 
 app.use(session({
     key: 'sessionid',
@@ -64,25 +77,15 @@ app.use(session({
       client: redisClient,
     }),
     secret: process.env.SESSION_SECRET,
-    resave: true,
-    secure: false,
-    saveUninitialized: true,
+    resave: false,
+    saveUninitialized: false,
     cookie: {
       httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
     },
 }));
-
-//Handling pre-flight requests
-app.use(function(req, res, next){
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
-  
-    if(req.method === 'OPTIONS'){
-        res.status(204).send();
-    }else{
-        next();
-    }
-  })
 
 // Put all API endpoints under '/api'
 router(app);
