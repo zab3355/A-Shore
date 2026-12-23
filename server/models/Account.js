@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
+const toCallback = require('./toCallback');
 require('mongoose-type-email');
 
 mongoose.Promise = global.Promise;
@@ -70,7 +71,7 @@ AccountSchema.statics.findByUsername = (name, callback) => {
     username: name,
   };
 
-  return AccountModel.findOne(search, callback);
+  return toCallback(AccountModel.findOne(search), callback);
 };
 
 AccountSchema.statics.generateHash = (password, callback) => {
@@ -101,14 +102,13 @@ AccountSchema.statics.authenticate = (username, password, callback) => {
 
 AccountSchema.statics.updateUser = (id, userObj, callback) => {
   console.log(id, userObj);
-  AccountModel.findOneAndUpdate(id, userObj, {
-    new: true,
-  }, callback);
+  toCallback(AccountModel.findOneAndUpdate(id, userObj, {
+    returnDocument: 'after',
+  }), callback);
 };
 
-AccountSchema.statics.getUsers = (id, callback) => AccountModel.find({}).where('_id').ne(id).select('username email firstName lastName')
-  .lean()
-  .exec(callback);
+AccountSchema.statics.getUsers = (id, callback) => toCallback(AccountModel.find({}).where('_id').ne(id).select('username email firstName lastName')
+  .lean(), callback);
 
 
 AccountModel = mongoose.model('Account', AccountSchema);

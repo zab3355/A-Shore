@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-require('mongoose-double')(mongoose)
+const toCallback = require('./toCallback');
 mongoose.Promise = global.Promise;
 
 let LocationModel = {};
@@ -26,12 +26,12 @@ const LocationSchema = new mongoose.Schema({
 
 //getting all the messages
 LocationSchema.statics.getAllLocations = (cb) => 
-LocationModel.find({}).populate('userId').lean().exec(cb)
+toCallback(LocationModel.find({}).populate('userId').lean(), cb)
 
 LocationSchema.statics.getLocation = (id, cb) => {
     //the fields we are looking for
     const fields = {_id: id};
-    LocationModel.find(fields).populate('userId').lean().exec(cb)
+    toCallback(LocationModel.find(fields).populate('userId').lean(), cb)
 };
 
 LocationModel = mongoose.model('Location', LocationSchema);

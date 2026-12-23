@@ -43,13 +43,10 @@ const addComment = (req, res) => {
   const comment = {text: str(req.body.commentText).slice(0, 2000), postedBy: userId }
   return Messages.MessagesModel.findOneAndUpdate(
     {_id: str(req.body.id)},
-    { $push: {comments: comment} },
-    (err, success) => {
-      if (err) {
-        return res.status(400).json({error: 'Could Not Add Comement'})
-      }
-      return res.json({data: success})
-    }
+    { $push: {comments: comment} }
+  ).then(
+    (success) => res.json({data: success}),
+    () => res.status(400).json({error: 'Could Not Add Comement'})
   )
 };
 
@@ -66,13 +63,10 @@ const addViewedBy = (req, res) => {
   const view = {user: str(req.body.viewerId) }
   return Messages.MessagesModel.findOneAndUpdate(
     {_id: str(req.body.id)},
-    { $push: {viewedBy: view} },
-    (err, success) => {
-      if (err) {
-        return res.status(400).json({error: 'Could Not Add Viewer'})
-      }
-      return res.json({data: success})
-    }
+    { $push: {viewedBy: view} }
+  ).then(
+    (success) => res.json({data: success}),
+    () => res.status(400).json({error: 'Could Not Add Viewer'})
   )
 };
 
@@ -89,25 +83,19 @@ const addLikeToComment = (req, res) => {
       '_id': str(req.body.id),
       'comments._id': str(req.body.commentId)
     },
-    {$inc: {'comments.$.numberOfLikes': 1} },
-    (err, success) => {
-      if (err) {
-        return res.status(400).json("Could Not Add Like")
-      }
-      return res.json({success: success})
-    }
+    {$inc: {'comments.$.numberOfLikes': 1} }
+  ).then(
+    (success) => res.json({success: success}),
+    () => res.status(400).json("Could Not Add Like")
   )
 };
 
 const addTitles = (req, res) => {
   return Messages.MessagesModel.updateMany({},
-    {$set: {title: "An inspirational bottle title"}},
-    (err, result) => {
-      if (err) {
-        return res.json({'error': 'Could Not Add Titles'})
-      }
-      return res.json({'success': 'Titles Added'})
-    }
+    {$set: {title: "An inspirational bottle title"}}
+  ).then(
+    () => res.json({'success': 'Titles Added'}),
+    () => res.json({'error': 'Could Not Add Titles'})
   )
 };
 
@@ -129,7 +117,7 @@ const addMessage = (req, res) => {
     }
     const messageData = {
         content: str(data.content).slice(0, 5000),
-        postedBy: mongoose.Types.ObjectId(userId),
+        postedBy: new mongoose.Types.ObjectId(userId),
         title: str(data.title).slice(0, 200) || "Bottle Title"
     }
     const newMessage = new Messages.MessagesModel(messageData);
@@ -152,10 +140,10 @@ const populateMessages = async (req,res) => {
         let r = results.data[i];
         const messageData = {
             content: r["q"],
-            postedBy: mongoose.Types.ObjectId("6041b7d04586a8385c633438"),
+            postedBy: new mongoose.Types.ObjectId("6041b7d04586a8385c633438"),
             comments: [{
                 text: 'What an inspirational quote',
-                postedBy: mongoose.Types.ObjectId("6041b94b45661952d04f5794")
+                postedBy: new mongoose.Types.ObjectId("6041b94b45661952d04f5794")
             }]
         }
         const newMessage = new Messages.MessagesModel(messageData);

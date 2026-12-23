@@ -1,8 +1,7 @@
 import { Injectable, isDevMode } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpResponse, HttpParams } from '@angular/common/http';
 import { Observable, Subject, throwError } from 'rxjs';
-import 'rxjs/add/operator/map';
-import 'rxjs/add/operator/catch';
+import { catchError, map } from 'rxjs/operators';
 
 @Injectable()
 
@@ -23,11 +22,10 @@ export class NetworkService {
    */
   httpGet(url: string) {
     return this.http.get(url, { headers: this.getRequestHeader() })
-      .map((response: HttpResponse<any>) => {
+      .pipe(map((response: HttpResponse<any>) => {
         // Response without any issues.. return as it is
         return response as any;
-      })
-      .catch((error: any) => {
+      }), catchError((error: any) => {
         // Error in response - Response status code other than 200
         const errorJson = error;
 
@@ -46,7 +44,7 @@ export class NetworkService {
           }
           return throwError('Something went wrong. Kindly contact Admin.');
         }
-      });
+      }));
   }
 
   /**
@@ -55,11 +53,10 @@ export class NetworkService {
    */
   httpPost(url: string, requestBody: any) {
     return this.http.post(url, requestBody, { headers: this.getRequestHeader() })
-      .map((response: HttpResponse<any>) => {
+      .pipe(map((response: HttpResponse<any>) => {
         // Response without any issues.. return as it is
         return response as any;
-      })
-      .catch((error: any) => {
+      }), catchError((error: any) => {
         // Error in response - Response status code other than 200
         const errorJson = error;
 
@@ -79,7 +76,7 @@ export class NetworkService {
           }
           return throwError('Something went wrong. Kindly contact Admin.');
         }
-      });
+      }));
   }
 
   /**
@@ -88,11 +85,10 @@ export class NetworkService {
    */
   httpPut(url: string, requestBody: any) {
     return this.http.put(url, requestBody, { headers: this.getRequestHeader() })
-      .map((response: HttpResponse<any>) => {
+      .pipe(map((response: HttpResponse<any>) => {
         // Response without any issues.. return as it is
         return response as any;
-      })
-      .catch((error: any) => {
+      }), catchError((error: any) => {
         // Error in response - Response status code other than 200
         const errorJson = error;
 
@@ -112,7 +108,7 @@ export class NetworkService {
           }
           return throwError('Something went wrong. Kindly contact Admin.');
         }
-      });
+      }));
   }
 
   /**
@@ -121,11 +117,10 @@ export class NetworkService {
    */
   httpDelete(url: string, requestBody: any) {
     return this.http.request('delete', url, { headers: this.getRequestHeader(), body: requestBody })
-      .map((response: HttpResponse<any>) => {
+      .pipe(map((response: HttpResponse<any>) => {
         // Response without any issues.. return as it is
         return response as any;
-      })
-      .catch((error: any) => {
+      }), catchError((error: any) => {
         // Error in response - Response status code other than 200
         const errorJson = error;
 
@@ -145,7 +140,7 @@ export class NetworkService {
           }
           return throwError('Something went wrong. Kindly contact Admin.');
         }
-      });
+      }));
   }
 
   /**
@@ -154,11 +149,10 @@ export class NetworkService {
    */
   httpHeaderlessGet(url) {
     return this.http.get(url)
-      .map((response: HttpResponse<any>) => {
+      .pipe(map((response: HttpResponse<any>) => {
         // Response without any issues.. return as it is
         return response as any;
-      })
-      .catch((error: any) => {
+      }), catchError((error: any) => {
         // Error in response - Response status code other than 200
         const errorJson = error;
 
@@ -177,6 +171,6 @@ export class NetworkService {
           }
           return throwError('Something went wrong. Kindly contact Admin.');
         }
-      });
+      }));
   }
 }

@@ -3,7 +3,7 @@ export interface Bottle {
     title: string;
     postedBy: PostedByDetails;
     content: string;
-    comments: Comments;
+    comments: Comments[];
     // Location ID from endpoint
     locId?: string;
 
@@ -17,7 +17,8 @@ export interface Comments {
     createdDate?: string;
     postedBy?: string;
     username?: string;
-    numberofLikes?: number;
+    _id?: string;
+    numberOfLikes?: number;
 }
 
 export interface PostedByDetails {

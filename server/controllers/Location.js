@@ -59,7 +59,7 @@ const populateLocations = async (req, res) => {
         const locData = {
             lat: (Math.random() * 185) - 100,
             lng: (Math.random() * 200) - 100,
-            muserId: mongoose.Types.ObjectId(e._id)
+            muserId: new mongoose.Types.ObjectId(e._id)
         }
         const newLocation = new Location.LocationModel(locData);
         console.log(newLocation)

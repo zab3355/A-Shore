@@ -3,19 +3,19 @@
     <img class="map-btn pulse-grow-on-hover" routerLinkActive="active" (click)="mapAccess(bottleData.bottleViewLat,bottleData.bottleViewLng)" src="assets/img/mapicon.png">
         <a class="box-page"><img src="assets/img/bottleviewpage.png"></a>
         <div *ngIf="page == 1" class="content-box">
-            <h2 class="title-message"[(ngModel)]="bottleData.title">{{bottleData.title}}</h2>
-            <p class="paragraph-message" [(ngModel)]="bottleData.content" >{{bottleData.content}}</p>
-            <a class="eye-page" (click)="seeViewers()"><img src="assets/img/seeicon.png"></a>
-            <p class="eye-page-text" (click)="seeViewers()">{{viewedBy.length}}</p>
+            <h2 class="title-message">{{bottleData.title}}</h2>
+            <p class="paragraph-message">{{bottleData.content}}</p>
+            <a class="eye-page"><img src="assets/img/seeicon.png"></a>
+            <p class="eye-page-text">{{viewedBy.length}}</p>
 
             <a class="comment-page" (click)="viewComments()"><img src="assets/img/commenticon.png"></a>
-            <p class="comment-page-text" [(ngModel)]="comments" (click)="viewComments()">{{comments.length}}</p>
+            <p class="comment-page-text" (click)="viewComments()">{{comments.length}}</p>
         </div>
 
         <div *ngIf="page == 2" class="content-box-comments">
             <h2 class="title-comment-message" name="title">Comments</h2>
             <div *ngFor="let comment of bottleData.comments; let i = index;">
-              <ui class="border-comment"> 
+              <span class="border-comment"> 
                <li><span class="comment-heart" name="comments">{{comment.numberOfLikes}}</span><a class="comment-heart-img" (click)="likeComment(i)"><img src="assets/img/heart.png"></a></li>
                <li><p class="comment-createdDate" name="comments" >{{comment.createdDate| date: 'shortDate'}}</p></li>
  <!--            <div *ngIf="comment.postedBy.username">
@@ -23,7 +23,7 @@
             </div>-->
                 <li><p class="comment-text" name="comments" >{{comment.text}}</p>
             </li>
-        </ui>
+        </span>
             </div>
             <button (click)="next()" class="reply-button">reply</button>
         </div>

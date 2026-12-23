@@ -1,9 +1,11 @@
-import { Component, OnInit, ViewChild, ViewContainerRef, ComponentFactoryResolver, ElementRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ViewContainerRef, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConstantsService } from 'src/app/services/constants.service';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-shore',
   templateUrl: './shore.component.html',
   styleUrls: ['./shore.component.scss']
@@ -11,8 +13,7 @@ import { ToastrService } from 'ngx-toastr';
 export class ShoreComponent implements OnInit {
 
   constructor(private router: Router,
-              private toastr: ToastrService,
-              private resolver: ComponentFactoryResolver) { }
+              private toastr: ToastrService) { }
 
   @ViewChild('modalHolder', { read: ViewContainerRef, static: false }) modalHolder;
 
